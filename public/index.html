@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><script src="/socket.io/socket.io.js"></script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -720,6 +720,52 @@
     $("reactionRow").appendChild(b);
   });
 })();
-</script>
+</script>const socket = typeof io === "function" ? io() : null;
+let mySeat = 0;
+
+function renderLobbyPlayers(players, isHost) {
+  const list = players.map(p => `${p.name} (Seat ${p.seat + 1})`).join(", ");
+  $("roomStatus").innerHTML =
+    `Room <b>${state.roomCode}</b> (${players.length}/4): ${list}` +
+    (isHost ? `<br/><button class="btn-3d btn-green" style="margin-top:8px;width:100%;" id="startOnlineBtn">Start Game for Room</button>` : `<br/>Waiting for host to start...`);
+  const startBtn = $("startOnlineBtn");
+  if (startBtn) {
+    startBtn.onclick = () => socket.emit("start-game", { code: state.roomCode });
+  }
+}
+
+$("createRoomBtn").addEventListener("click", () => {
+  if (!socket) return toast("Socket.IO not loaded.");
+  state.mode = "online";
+  socket.emit("create-room", { name: "You" });
+});
+
+$("joinRoomBtn").addEventListener("click", () => {
+  if (!socket) return toast("Socket.IO not loaded.");
+  const code = ($("roomCodeInput").value || "").trim().toUpperCase();
+  if (!code) return toast("Enter a room code first.");
+  state.mode = "online";
+  socket.emit("join-room", { code, name: "Friend" });
+});
+
+if (socket) {
+  socket.on("room-joined", ({ code, seat, players }) => {
+    state.roomCode = code;
+    mySeat = seat;
+    renderLobbyPlayers(players, seat === 0);
+  });
+  socket.on("room-updated", ({ code, players }) => {
+    if (state.roomCode === code) renderLobbyPlayers(players, mySeat === 0);
+  });
+  socket.on("room-error", (msg) => toast(msg));
+  socket.on("game-started", () => {
+    $("lobbyModal").classList.remove("open");
+    startRound(true);
+  });
+  socket.on("chat-reaction", ({ sender, text }) => {
+    pushChat(sender, text);
+    toast(`${sender}: ${text}`);
+  });
+}
 </body>
 </html>
