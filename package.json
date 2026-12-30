@@ -1,0 +1,13 @@
+{
+  "name": "trick-set-game",
+  "version": "1.0.0",
+  "description": "4-player 52-card trick-taking game with 5-then-8 dealing, bidding, trump, and consecutive-win Sets",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}
